@@ -97,6 +97,7 @@
   RECESS_READ_TOKEN              read を入れるトークン名（既定 "recess_done"）。設定に無ければ recess へ落とす
   RECESS_WORKING_LABEL           作業中のペインに出す文言（既定 "working"。空にすると出さない）
   RECESS_WORKING_TOKEN           working を入れるトークン名（既定 "recess_working"）。設定に無ければ出さない
+  RECESS_IGNORE_AGENTS           見ない agent 名。空白区切り（既定 "focus"＝herdr-backlog の 🎯 の行。印も呼び戻しも無し）
                                  （$recess へ落とすと作業中の行が全部 to be read と同じ赤になるため）
   RECESS_READING_TOKEN           その文言を入れるカスタムトークン名（既定 "recess"）。サイドバーの行に
                                  $recess があればこれで出し、無ければ display_agent で出す
@@ -177,11 +178,16 @@ def run(cmd, timeout=8, input_=None):
 
 # ---------- 状態の収集 ----------
 
+# 本物の agent ではない行（herdr-backlog の 🎯 focus など）。印も付けず、呼び戻しにも使わない。
+IGNORE_AGENTS = set(os.environ.get("RECESS_IGNORE_AGENTS", "focus").split())
+
+
 def parse_agents(raw):
     try:
-        return json.loads(raw)["result"]["agents"]
+        agents = json.loads(raw)["result"]["agents"]
     except Exception:
         return None
+    return [a for a in agents if a.get("agent") not in IGNORE_AGENTS]
 
 
 def local_agents():
